@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phiếu Thông Tin Học Sinh</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .container {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    padding: 32px;
+    width: 100%;
+    max-width: 540px;
+  }
+  h1 { text-align: center; color: #333; margin-bottom: 8px; font-size: 22px; }
+  .subtitle { text-align: center; color: #777; font-size: 13px; margin-bottom: 24px; }
+
+  .form-group { margin-bottom: 18px; position: relative; }
+  label { display: block; font-weight: 600; color: #444; margin-bottom: 6px; font-size: 14px; }
+  input[type="text"] {
+    width: 100%;
+    padding: 11px 14px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 15px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  input:focus { border-color: #667eea; }
+
+  .suggestions {
+    position: absolute; top: 100%; left: 0; right: 0;
+    background: #fff; border: 1px solid #ddd; border-radius: 8px;
+    margin-top: 4px; max-height: 200px; overflow-y: auto;
+    z-index: 10; box-shadow: 0 8px 20px rgba(0,0,0,0.1); display: none;
+  }
+  .suggestions.show { display: block; }
+  .suggestion-item {
+    padding: 10px 14px; cursor: pointer; font-size: 14px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .suggestion-item:hover, .suggestion-item.active {
+    background: #f0f3ff; color: #667eea;
+  }
+  .suggestion-item:last-child { border-bottom: none; }
+
+  .radio-group { display: flex; gap: 12px; }
+  .radio-option {
+    flex: 1; padding: 12px; border: 2px solid #e0e0e0;
+    border-radius: 8px; text-align: center; cursor: pointer;
+    transition: all 0.2s; font-size: 14px; font-weight: 500;
+  }
+  .radio-option input { display: none; }
+  .radio-option.selected {
+    border-color: #667eea; background: #f0f3ff; color: #667eea;
+  }
+
+  .bank-info {
+    background: #f8f9ff;
+    border: 1px dashed #667eea;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .bank-info .bank-title {
+    font-weight: 600; color: #667eea; font-size: 13px;
+    margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  button[type="submit"] {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff; border: none; border-radius: 8px;
+    font-size: 16px; font-weight: 600; cursor: pointer;
+    transition: opacity 0.2s; margin-top: 8px;
+  }
+  button[type="submit"]:hover { opacity: 0.9; }
+  button[type="submit"]:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .message {
+    padding: 12px; border-radius: 8px; margin-top: 16px;
+    text-align: center; font-size: 14px; display: none;
+  }
+  .message.success { background: #d4edda; color: #155724; display: block; }
+  .message.error { background: #f8d7da; color: #721c24; display: block; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📋 Phiếu Thông Tin Học Sinh</h1>
+  <p class="subtitle">Vui lòng điền đầy đủ thông tin bên dưới</p>
+
+  <form id="studentForm">
+    <div class="form-group">
+      <label for="tenHocSinh">Tên học sinh</label>
+      <input type="text" id="tenHocSinh" placeholder="Nhập tên học sinh..." autocomplete="off" required>
+      <div class="suggestions" id="suggestions"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Lựa chọn</label>
+      <div class="radio-group">
+        <label class="radio-option" id="optLay">
+          <input type="radio" name="luaChon" value="lay" required> Lấy tiền mặt
+        </label>
+        <label class="radio-option" id="optKhongLay">
+          <input type="radio" name="luaChon" value="khonglay"> Chuyển khoản
+        </label>
+      </div>
+    </div>
+
+    <!-- KHỐI THÔNG TIN NGÂN HÀNG (chỉ hiện khi chọn "Chuyển khoản") -->
+    <div class="bank-info hidden" id="bankInfo">
+      <div class="bank-title">🏦 Thông tin nhận lại tiền</div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="tenNganHang">Tên ngân hàng</label>
+        <input type="text" id="tenNganHang" placeholder="VD: Vietcombank, Techcombank...">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="soTK">Số TK ngân hàng</label>
+        <input type="text" id="soTK" placeholder="Nhập số tài khoản..." inputmode="numeric">
+      </div>
+    </div>
+
+    <button type="submit" id="submitBtn">Gửi thông tin</button>
+    <div class="message" id="message"></div>
+  </form>
+</div>
+
+<script>
+  // ====== URL WEB APP ĐÃ GẮN SẴN ======
+  const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzpXmo_k9SX4ZOcg7jEkj_TNtxsY-tn3fEoT42LRZXti4uaJLWGeo063pdcwhmYgQgw/exec";
+
+  // ====== DANH SÁCH HỌC SINH ======
+  const danhSachHocSinh = [
+    "Trần Mai Anh","Trần Hồng Cẩm","Bùi Quỳnh Chi","Đặng Phương Chi","Nguyễn Thị Chi",
+    "Trần Nguyên Chi","Ngô Mạnh Cường","Bùi Hiền Dịu","Nguyễn Thùy Dung","Trần Đức Duy",
+    "Nguyễn Thành Đạt","Bùi Đức Hiếu","Nguyễn Trung Hiếu","Bùi Minh Hòa","Nguyễn Thái Hòa",
+    "Lê Huy Hoàng","Nguyễn Ngọc Hùng","Bùi Đức Khánh","Nguyễn Hoàng Ngọc Khánh","Hoàng Khánh Long",
+    "Bùi Khánh Ly","Đỗ Anh Minh","Hà Trần Minh","Nguyễn Hoàng Hải Nam","Trần Đức Nam",
+    "Bùi Trung Nghĩa","Nguyễn Thị Bảo Ngọc","Bùi Ngọc Nhi","Bùi Mai Dy Niên","Trần Minh Phương",
+    "Trần Đại Quang","Nguyễn Thị Lệ Quyên","Trần Diễm Quỳnh","Bùi Nguyễn Tuệ Sam","Lê Tiến Tài",
+    "Nguyễn Trung Thành","Trần Đức Thắng","Bùi Gia Thịnh","Bùi Đức Tiến","Ngô Xuân Tùng"
+  ];
+
+  // ====== GỢI Ý TÊN ======
+  const tenInput = document.getElementById('tenHocSinh');
+  const suggestionsBox = document.getElementById('suggestions');
+  let activeIndex = -1;
+
+  function removeDiacritics(str) {
+    return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g,'d').replace(/Đ/g,'D');
+  }
+
+  function showSuggestions(keyword) {
+    const kw = removeDiacritics(keyword.toLowerCase().trim());
+    if (!kw) {
+      suggestionsBox.classList.remove('show');
+      suggestionsBox.innerHTML = '';
+      return;
+    }
+    const matches = danhSachHocSinh.filter(name =>
+      removeDiacritics(name.toLowerCase()).includes(kw)
+    );
+    if (matches.length === 0) {
+      suggestionsBox.classList.remove('show');
+      return;
+    }
+    suggestionsBox.innerHTML = matches.map((name, i) =>
+      `<div class="suggestion-item" data-name="${name}" data-index="${i}">${name}</div>`
+    ).join('');
+    suggestionsBox.classList.add('show');
+    activeIndex = -1;
+    suggestionsBox.querySelectorAll('.suggestion-item').forEach(item => {
+      item.addEventListener('click', () => {
+        tenInput.value = item.dataset.name;
+        suggestionsBox.classList.remove('show');
+      });
+    });
+  }
+
+  tenInput.addEventListener('input', e => showSuggestions(e.target.value));
+  tenInput.addEventListener('focus', () => { if (tenInput.value) showSuggestions(tenInput.value); });
+
+  tenInput.addEventListener('keydown', e => {
+    const items = suggestionsBox.querySelectorAll('.suggestion-item');
+    if (!items.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeIndex = (activeIndex + 1) % items.length;
+      updateActive(items);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeIndex = (activeIndex - 1 + items.length) % items.length;
+      updateActive(items);
+    } else if (e.key === 'Enter' && activeIndex >= 0) {
+      e.preventDefault();
+      tenInput.value = items[activeIndex].dataset.name;
+      suggestionsBox.classList.remove('show');
+    } else if (e.key === 'Escape') {
+      suggestionsBox.classList.remove('show');
+    }
+  });
+
+  function updateActive(items) {
+    items.forEach((it, i) => it.classList.toggle('active', i === activeIndex));
+    if (items[activeIndex]) items[activeIndex].scrollIntoView({ block: 'nearest' });
+  }
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.form-group')) suggestionsBox.classList.remove('show');
+  });
+
+  // ====== RADIO + ẨN/HIỆN KHỐI NGÂN HÀNG ======
+  const optLay = document.getElementById('optLay');
+  const optKhongLay = document.getElementById('optKhongLay');
+  const bankInfo = document.getElementById('bankInfo');
+  const soTKInput = document.getElementById('soTK');
+  const tenNganHangInput = document.getElementById('tenNganHang');
+
+  function updateRadioUI() {
+    const val = document.querySelector('input[name="luaChon"]:checked')?.value;
+    optLay.classList.toggle('selected', val === 'lay');
+    optKhongLay.classList.toggle('selected', val === 'khonglay');
+    if (val === 'khonglay') {
+      bankInfo.classList.remove('hidden');
+      soTKInput.required = true;
+      tenNganHangInput.required = true;
+    } else {
+      bankInfo.classList.add('hidden');
+      soTKInput.required = false;
+      tenNganHangInput.required = false;
+      soTKInput.value = '';
+      tenNganHangInput.value = '';
+    }
+  }
+
+  document.querySelectorAll('input[name="luaChon"]').forEach(r =>
+    r.addEventListener('change', updateRadioUI)
+  );
+
+  // ====== GỬI FORM ======
+  const form = document.getElementById('studentForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const messageEl = document.getElementById('message');
+
+  function showMessage(text, type) {
+    messageEl.textContent = text;
+    messageEl.className = 'message ' + type;
+    setTimeout(() => { messageEl.className = 'message'; }, 5000);
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+
+    const tenHocSinh = tenInput.value.trim();
+    const luaChon = document.querySelector('input[name="luaChon"]:checked')?.value;
+    const soTK = soTKInput.value.trim();
+    const tenNganHang = tenNganHangInput.value.trim();
+
+    if (!tenHocSinh) return showMessage('Vui lòng nhập tên học sinh!', 'error');
+    if (!luaChon) return showMessage('Vui lòng chọn lấy hoặc không lấy tiền lại!', 'error');
+    if (luaChon === 'khonglay') {
+      if (!tenNganHang) return showMessage('Vui lòng nhập tên ngân hàng!', 'error');
+      if (!soTK) return showMessage('Vui lòng nhập số tài khoản!', 'error');
+    }
+
+    const exact = danhSachHocSinh.some(n => n.toLowerCase() === tenHocSinh.toLowerCase());
+    if (!exact) {
+      if (!confirm(`Tên "${tenHocSinh}" không có trong danh sách lớp. Vẫn tiếp tục gửi?`)) return;
+    }
+
+    const payload = {
+      tenHocSinh: tenHocSinh,
+      layTienLai: luaChon === 'lay' ? 'Có' : '',
+      khongLayTienLai: luaChon === 'khonglay' ? 'Có' : '',
+      soTK: luaChon === 'khonglay' ? soTK : '',
+      tenNganHang: luaChon === 'khonglay' ? tenNganHang : ''
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Đang gửi...';
+
+    try {
+      await fetch(WEB_APP_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload)
+      });
+      showMessage('✅ Gửi thông tin thành công!', 'success');
+      form.reset();
+      updateRadioUI();
+    } catch (err) {
+      showMessage('❌ Lỗi gửi dữ liệu: ' + err.message, 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Gửi thông tin';
+    }
+  });
+</script>
+</body>
+</html>
